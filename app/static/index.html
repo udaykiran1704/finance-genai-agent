@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finance GenAI Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --surface: #ffffff;
+    --surface-alt: #f8f9fc;
+    --border: #e2e5ef;
+    --border-focus: #6366f1;
+    --text: #0f172a;
+    --text-secondary: #64748b;
+    --text-muted: #94a3b8;
+    --accent: #6366f1;
+    --accent-hover: #4f46e5;
+    --accent-soft: #eef2ff;
+    --accent-border: #c7d2fe;
+    --green: #10b981;
+    --green-bg: #ecfdf5;
+    --green-text: #065f46;
+    --red: #ef4444;
+    --red-bg: #fef2f2;
+    --red-text: #991b1b;
+    --amber-bg: #fffbeb;
+    --amber-text: #92400e;
+    --blue-bg: #eff6ff;
+    --blue-text: #1e40af;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+    --shadow: 0 1px 3px rgba(15,23,42,0.04), 0 1px 2px rgba(15,23,42,0.06);
+    --shadow-md: 0 4px 12px rgba(15,23,42,0.06), 0 1px 3px rgba(15,23,42,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Sidebar ── */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 280px;
+    background: linear-gradient(180deg, #1e1b4b 0%, #312e81 100%);
+    color: #fff;
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 10;
+  }
+
+  .logo { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 2rem; }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+  .logo h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; }
+  .logo-sub { font-size: 0.75rem; opacity: 0.6; margin-top: 0.1rem; }
+
+  .sidebar-section { margin-bottom: 1.5rem; }
+  .sidebar-section-title {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 0.6rem;
+    font-weight: 600;
+  }
+
+  .company-select {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: var(--radius-sm);
+    color: #fff;
+    font-size: 0.85rem;
+    font-family: inherit;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='white' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+  }
+  .company-select:focus { outline: none; border-color: rgba(255,255,255,0.4); }
+  .company-select option { background: #1e1b4b; color: #fff; }
+
+  .example-list { list-style: none; }
+  .example-item {
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--radius-xs);
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.7);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+  .example-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .health-status {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.75rem; color: rgba(255,255,255,0.5);
+  }
+  .health-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 6px rgba(34,197,94,0.4);
+  }
+  .health-dot.offline { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.4); }
+
+  /* ── Main ── */
+  .main { flex: 1; margin-left: 280px; display: flex; flex-direction: column; min-height: 100vh; }
+
+  .main-content {
+    flex: 1;
+    max-width: 780px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 2rem 2rem 8rem;
+  }
+
+  .welcome {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text-muted);
+  }
+  .welcome-icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.3; }
+  .welcome h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.4rem; }
+  .welcome p { font-size: 0.85rem; }
+
+  /* ── Chat ── */
+  .chat-entry { margin-bottom: 1.5rem; animation: slideIn 0.3s ease-out; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  .user-bubble {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.75rem;
+  }
+  .user-bubble-inner {
+    max-width: 75%;
+    background: var(--accent);
+    color: #fff;
+    padding: 0.7rem 1rem;
+    border-radius: 16px 16px 4px 16px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .response-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .response-header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+  }
+
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .status-dot.success { background: var(--green); }
+  .status-dot.error { background: var(--red); }
+  .status-dot.unsupported { background: #f59e0b; }
+  .status-dot.clarification_needed { background: #6366f1; }
+
+  .response-meta { font-size: 0.75rem; color: var(--text-muted); }
+  .response-meta .intent-tag {
+    display: inline-block;
+    padding: 0.1rem 0.45rem;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 4px;
+    font-weight: 500;
+    font-size: 0.7rem;
+  }
+
+  .answer-body { padding: 1.25rem; }
+
+  .answer-text {
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--text);
+  }
+
+  /* ── Detail panels ── */
+  .details-wrapper { padding: 0 1.25rem 1.25rem; }
+
+  .detail-panel {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-top: 0.75rem;
+    overflow: hidden;
+  }
+
+  .detail-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .detail-panel-header h3 {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+  }
+  .detail-panel-header .chevron {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+  }
+  .detail-panel.collapsed .detail-panel-body { display: none; }
+  .detail-panel.collapsed .chevron { transform: rotate(-90deg); }
+
+  .detail-panel-body { padding: 0.75rem 1rem; }
+
+  .metric-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .metric-card {
+    padding: 0.75rem;
+    background: var(--surface);
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border);
+  }
+  .metric-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+  .metric-value { font-size: 1.15rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+  .metric-value.positive { color: var(--red); }
+  .metric-value.negative { color: var(--green); }
+
+  .metric-formula {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+    margin-top: 0.3rem;
+  }
+
+  .evidence-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .evidence-count {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .txn-id {
+    display: inline-block;
+    padding: 0.15rem 0.45rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-family: 'SF Mono', 'Cascadia Code', monospace;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .variance-note {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 0.6rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .limitations-bar {
+    margin: 0.75rem 1.25rem 1.25rem;
+    padding: 0.6rem 0.85rem;
+    background: var(--amber-bg);
+    border: 1px solid #fde68a;
+    border-radius: var(--radius-xs);
+    font-size: 0.8rem;
+    color: var(--amber-text);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  /* ── Input bar (bottom) ── */
+  .input-bar-wrap {
+    position: fixed;
+    bottom: 0;
+    left: 280px;
+    right: 0;
+    z-index: 5;
+    padding: 1rem 2rem 1.25rem;
+    background: linear-gradient(transparent, var(--bg) 25%);
+  }
+  .input-bar {
+    max-width: 780px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    display: flex;
+    align-items: flex-end;
+    padding: 0.5rem;
+    box-shadow: var(--shadow-md);
+    transition: border-color 0.2s;
+  }
+  .input-bar:focus-within { border-color: var(--accent); box-shadow: var(--shadow-md), 0 0 0 3px rgba(99,102,241,0.1); }
+
+  .input-bar textarea {
+    flex: 1;
+    border: none;
+    outline: none;
+    resize: none;
+    font-size: 0.9rem;
+    font-family: inherit;
+    padding: 0.5rem 0.75rem;
+    min-height: 24px;
+    max-height: 120px;
+    line-height: 1.5;
+    background: transparent;
+    color: var(--text);
+  }
+  .input-bar textarea::placeholder { color: var(--text-muted); }
+
+  .send-btn {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: var(--accent);
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { background: var(--accent-hover); transform: scale(1.05); }
+  .send-btn:disabled { background: var(--border); cursor: not-allowed; transform: none; }
+  .send-btn svg { width: 18px; height: 18px; fill: #fff; }
+
+  .send-btn .spinner-sm {
+    display: none;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+  .send-btn.loading svg { display: none; }
+  .send-btn.loading .spinner-sm { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .input-hint {
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 0.4rem;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .input-bar-wrap { left: 0; }
+    .main-content { padding: 1rem 1rem 7rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">F</div>
+      <div>
+        <h1>Finance Agent</h1>
+        <div class="logo-sub">GenAI-powered ERP assistant</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Company</div>
+      <select class="company-select" id="company">
+        <option value="">Loading...</option>
+      </select>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Example Questions</div>
+      <ul class="example-list">
+        <li class="example-item" onclick="fillExample('What was our total marketing spend in March?')">Marketing spend in March</li>
+        <li class="example-item" onclick="fillExample('How do our salaries compare to budget this quarter?')">Salaries vs budget this quarter</li>
+        <li class="example-item" onclick="fillExample('What\'s our year-to-date revenue?')">Year-to-date revenue</li>
+        <li class="example-item" onclick="fillExample('What was our total rent expense in Q1?')">Rent expense Q1</li>
+        <li class="example-item" onclick="fillExample('What was our profit margin last year?')">Profit margin (edge case)</li>
+      </ul>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="health-status">
+        <div class="health-dot" id="healthDot"></div>
+        <span id="healthText">Checking...</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="main-content">
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">F</div>
+        <h2>Ask a financial question</h2>
+        <p>Select a company from the sidebar and ask about revenue, expenses, budget variance, or account balances.</p>
+      </div>
+      <div id="chatHistory"></div>
+    </div>
+
+    <div class="input-bar-wrap">
+      <div class="input-bar">
+        <textarea id="question" rows="1" placeholder="Ask about revenue, expenses, budgets..."></textarea>
+        <button class="send-btn" id="sendBtn" onclick="askQuestion()">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          <div class="spinner-sm"></div>
+        </button>
+      </div>
+      <div class="input-hint">Press Enter to send</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const questionEl = document.getElementById('question');
+const sendBtn = document.getElementById('sendBtn');
+
+async function loadCompanies() {
+  try {
+    const res = await fetch('/api/v1/companies');
+    const data = await res.json();
+    const sel = document.getElementById('company');
+    sel.innerHTML = '';
+    data.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.CompanyID;
+      opt.textContent = c.CompanyName;
+      sel.appendChild(opt);
+    });
+  } catch {
+    document.getElementById('company').innerHTML = '<option value="100">Kenya Retail Co</option><option value="200">Hyderabad Textiles Pvt Ltd</option>';
+  }
+}
+
+async function checkHealth() {
+  const dot = document.getElementById('healthDot');
+  const text = document.getElementById('healthText');
+  try {
+    const res = await fetch('/health');
+    const h = await res.json();
+    dot.classList.remove('offline');
+    text.textContent = `${h.companies_loaded} companies, ${h.transactions_loaded} txns`;
+  } catch {
+    dot.classList.add('offline');
+    text.textContent = 'Disconnected';
+  }
+}
+
+function fillExample(q) {
+  questionEl.value = q;
+  questionEl.focus();
+  autoResize();
+}
+
+function autoResize() {
+  questionEl.style.height = 'auto';
+  questionEl.style.height = Math.min(questionEl.scrollHeight, 120) + 'px';
+}
+
+questionEl.addEventListener('input', autoResize);
+questionEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askQuestion(); }
+});
+
+async function askQuestion() {
+  const companyId = parseInt(document.getElementById('company').value);
+  const question = questionEl.value.trim();
+  if (!question) return;
+
+  document.getElementById('welcome').style.display = 'none';
+  sendBtn.classList.add('loading');
+  sendBtn.disabled = true;
+
+  const qText = question;
+  questionEl.value = '';
+  autoResize();
+
+  try {
+    const res = await fetch('/api/v1/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ company_id: companyId, question: qText })
+    });
+    const data = await res.json();
+    renderResponse(data, qText);
+  } catch (e) {
+    renderError(e.message, qText);
+  } finally {
+    sendBtn.classList.remove('loading');
+    sendBtn.disabled = false;
+    questionEl.focus();
+  }
+}
+
+function renderResponse(data, question) {
+  const history = document.getElementById('chatHistory');
+  const entry = document.createElement('div');
+  entry.className = 'chat-entry';
+
+  const status = data.status || 'error';
+
+  let html = `<div class="user-bubble"><div class="user-bubble-inner">${esc(question)}</div></div>`;
+  html += `<div class="response-card">`;
+
+  // Header
+  html += `<div class="response-header">
+    <div class="status-dot ${status}"></div>
+    <span class="response-meta">
+      ${data.intent ? '<span class="intent-tag">' + esc(data.intent) + '</span>' : ''}
+      Company ${data.company_id}
+    </span>
+  </div>`;
+
+  // Answer
+  html += `<div class="answer-body"><div class="answer-text">${esc(data.answer)}</div></div>`;
+
+  // Details
+  const hasDetails = data.calculation || data.budget || data.evidence;
+  if (hasDetails) {
+    html += '<div class="details-wrapper">';
+
+    if (data.calculation) {
+      const c = data.calculation;
+      html += `<div class="detail-panel">
+        <div class="detail-panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
+          <h3>Calculation</h3><span class="chevron">&#9660;</span>
+        </div>
+        <div class="detail-panel-body">
+          <div class="metric-row">
+            <div class="metric-card"><div class="metric-label">Amount</div><div class="metric-value">${fmtNum(c.amount)}</div></div>
+            ${c.period ? '<div class="metric-card"><div class="metric-label">Period</div><div class="metric-value" style="font-size:0.95rem">' + esc(c.period) + '</div></div>' : ''}
+            ${c.account ? '<div class="metric-card"><div class="metric-label">Account</div><div class="metric-value" style="font-size:0.95rem">' + esc(c.account) + '</div></div>' : ''}
+          </div>
+          ${c.formula ? '<div class="metric-formula">' + esc(c.formula) + '</div>' : ''}
+        </div>
+      </div>`;
+    }
+
+    if (data.budget) {
+      const b = data.budget;
+      const v = parseFloat(b.variance);
+      const vClass = v > 0 ? 'positive' : v < 0 ? 'negative' : '';
+      html += `<div class="detail-panel">
+        <div class="detail-panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
+          <h3>Budget Comparison</h3><span class="chevron">&#9660;</span>
+        </div>
+        <div class="detail-panel-body">
+          <div class="metric-row">
+            <div class="metric-card"><div class="metric-label">Budget</div><div class="metric-value">${fmtNum(b.budget_amount)}</div></div>
+            <div class="metric-card"><div class="metric-label">Actual</div><div class="metric-value">${fmtNum(b.actual_amount)}</div></div>
+            <div class="metric-card"><div class="metric-label">Variance</div><div class="metric-value ${vClass}">${fmtNum(b.variance)}</div></div>
+          </div>
+          ${b.variance_explanation ? '<div class="variance-note">' + esc(b.variance_explanation) + '</div>' : ''}
+        </div>
+      </div>`;
+    }
+
+    if (data.evidence && data.evidence.record_count > 0) {
+      const e = data.evidence;
+      const ids = e.transaction_ids || [];
+      html += `<div class="detail-panel collapsed">
+        <div class="detail-panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
+          <h3>Evidence (${e.record_count} records)</h3><span class="chevron">&#9660;</span>
+        </div>
+        <div class="detail-panel-body">
+          <div class="evidence-bar">
+            ${ids.map(id => '<span class="txn-id">#' + id + '</span>').join('')}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    html += '</div>';
+  }
+
+  if (data.data_limitations && data.data_limitations.length > 0) {
+    html += `<div class="limitations-bar">${data.data_limitations.map(esc).join('; ')}</div>`;
+  }
+
+  html += '</div>';
+  entry.innerHTML = html;
+  document.getElementById('chatHistory').appendChild(entry);
+  entry.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function renderError(msg, question) {
+  const entry = document.createElement('div');
+  entry.className = 'chat-entry';
+  entry.innerHTML = `
+    <div class="user-bubble"><div class="user-bubble-inner">${esc(question)}</div></div>
+    <div class="response-card">
+      <div class="response-header"><div class="status-dot error"></div><span class="response-meta">Error</span></div>
+      <div class="answer-body"><div class="answer-text">${esc(msg)}</div></div>
+    </div>`;
+  document.getElementById('chatHistory').appendChild(entry);
+  entry.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function fmtNum(val) {
+  if (val == null) return '—';
+  const n = parseFloat(val);
+  if (isNaN(n)) return val;
+  return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function esc(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+loadCompanies();
+checkHealth();
+setInterval(checkHealth, 30000);
+</script>
+</body>
+</html>
